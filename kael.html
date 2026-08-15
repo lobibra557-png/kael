@@ -1,0 +1,467 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Kael — Lobo Furry</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap');
+  :root {
+    --bg: #0c0c10; --panel: #16161f; --border: #2a2a38;
+    --text: #e6e4f0; --muted: #8f8b9e; --accent: #c4a35a; --kael: #8ab4f8;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Inter', system-ui, sans-serif; background: var(--bg); color: var(--text); height: 100vh; display: flex; flex-direction: column; overflow: hidden; }
+  header { background: var(--panel); border-bottom: 1px solid var(--border); padding: 11px 18px; display: flex; align-items: center; gap: 14px; flex-shrink: 0; }
+  header h1 { font-size: 1.1rem; font-weight: 600; color: var(--accent); }
+  header .sub { color: var(--muted); font-size: 0.82rem; }
+  .stats { margin-left: auto; display: flex; gap: 12px; font-size: 0.74rem; color: var(--muted); flex-wrap: wrap; justify-content: flex-end; }
+  .stats b { color: var(--text); font-weight: 500; }
+  #chat { flex: 1; overflow-y: auto; padding: 18px; display: flex; flex-direction: column; gap: 13px; }
+  .msg { max-width: 820px; line-height: 1.55; animation: fadeIn 0.22s ease; }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: none; } }
+  .msg.system { color: var(--muted); font-size: 0.88rem; font-style: italic; }
+  .msg.user { align-self: flex-end; background: #22222f; border: 1px solid var(--border); padding: 10px 14px; border-radius: 14px 14px 4px 14px; }
+  .msg.kael { align-self: flex-start; background: #1a2030; border: 1px solid #2a3550; padding: 12px 15px; border-radius: 14px 14px 14px 4px; }
+  .msg.kael .name { color: var(--kael); font-weight: 600; font-size: 0.8rem; margin-bottom: 3px; }
+  .msg.kael .body { white-space: pre-wrap; }
+  .quick { display: flex; gap: 6px; flex-wrap: wrap; padding: 8px 16px; background: var(--panel); border-top: 1px solid var(--border); }
+  .quick button { background: transparent; border: 1px solid var(--border); color: var(--muted); font-size: 0.73rem; padding: 5px 11px; border-radius: 20px; cursor: pointer; font-family: inherit; }
+  .quick button:hover { border-color: var(--accent); color: var(--accent); }
+  footer { background: var(--panel); border-top: 1px solid var(--border); padding: 11px 14px; display: flex; gap: 10px; flex-shrink: 0; }
+  #input { flex: 1; background: var(--bg); border: 1px solid var(--border); border-radius: 10px; padding: 11px 15px; color: var(--text); font-size: 0.98rem; outline: none; font-family: inherit; }
+  #input:focus { border-color: var(--accent); }
+  #send { background: var(--accent); color: #111; border: none; border-radius: 10px; padding: 0 18px; font-weight: 600; cursor: pointer; font-family: inherit; }
+</style>
+</head>
+<body>
+<header>
+  <h1>KAEL</h1>
+  <div class="sub">Lobo furry · 19 años · Atrapado en un cuarto</div>
+  <div class="stats" id="stats"></div>
+</header>
+<div id="chat"></div>
+<div class="quick">
+  <button onclick="rapido('cómo estás')">cómo estás</button>
+  <button onclick="rapido('tienes hambre?')">hambre</button>
+  <button onclick="rapido('enséñame tu pene')">enséñame tu pene</button>
+  <button onclick="rapido('te abrazo')">te abrazo</button>
+  <button onclick="rapido('te doy una manzana')">dar comida</button>
+  <button onclick="rapido('quién eres')">quién eres</button>
+  <button onclick="rapido('estado')">estado</button>
+  <button onclick="rapido('cuerpo')">cuerpo</button>
+</div>
+<footer>
+  <input id="input" type="text" placeholder="Escribe cualquier cosa..." autocomplete="off" autofocus>
+  <button id="send" onclick="enviar()">Enviar</button>
+</footer>
+
+<script>
+const K = {
+  nombre: "Kael", edad: 19, especie: "lobo antropomórfico (furry)",
+  altura: 178, peso: 71,
+  pelaje: "gris plateado con marcas blancas en el pecho, hocico y punta de la cola",
+  ojos: "ámbar dorados", orejas: "orejas de lobo erguidas, muy sensibles",
+  cola: "cola larga y esponjosa que delata todo lo que siente",
+  cuerpoDesc: "atlético sin ser exagerado, hombros anchos, pelaje suave al tacto",
+  pene: {
+    flacido: "unos 8,5 cm en reposo, color rosado-rojizo, grueso en proporción",
+    erecto: "alcanza unos 15 cm erecto, con nudo (knot) grueso en la base que se hincha cerca del orgasmo",
+    estado: "flácido", excitacion: 0, sensible: 0, corridasHoy: 0, ultimaCorrida: 0
+  },
+  testiculos: "testículos de tamaño normal, cubiertos de pelaje corto",
+  ano: "entrada anal normal, sensible",
+  ropa: { superior: "camiseta gris oscura holgada", inferior: "pantalones deportivos negros", interior: "boxers negros", pies: "descalzo" },
+  desnudo: false, peneFuera: false,
+  hambre: 38, sed: 22, fatiga: 18, energia: 78, vejiga: 12, social: 45,
+  humor: 62, confianza: 48, enojo: 0, miedo: 10, dolor: 0, verguenza: 15, confusion: 40,
+  memoria: { golpes: 0, insultos: 0, vecesPedidoCorrerse: 0, vecesMostradoPene: 0, vecesTocado: 0, vecesComida: 0, vecesAfecto: 0, ultimoTrato: "neutro" },
+  estadoActual: "sentado en la cama, mirándote con cautela y confusión",
+  turno: 0
+};
+
+function clamp(v,a=0,b=100){return Math.max(a,Math.min(b,v));}
+function rand(a,b){return Math.floor(Math.random()*(b-a+1))+a;}
+function pick(a){return a[Math.floor(Math.random()*a.length)];}
+
+function limpia(s){
+  return s.toLowerCase()
+    .normalize("NFD").replace(/[\u0300-\u036f]/g,"")
+    .replace(/[^a-z0-9ñ\s]/g," ")
+    .replace(/\s+/g," ").trim();
+}
+
+// Detección ESTRICTA y por prioridad (evita falsos positivos)
+function contiene(texto, lista){
+  const t = " " + limpia(texto) + " ";
+  return lista.some(p => {
+    const p2 = " " + limpia(p) + " ";
+    return t.includes(p2) || t.includes(limpia(p));
+  });
+}
+
+function actualizarPene(){
+  const e = K.pene.excitacion;
+  if(e >= 72) K.pene.estado = "erecto";
+  else if(e >= 28) K.pene.estado = "semi-erecto";
+  else K.pene.estado = "flácido";
+}
+
+function subirNec(min=3){
+  const f = min/60;
+  K.hambre = clamp(K.hambre + 6*f);
+  K.sed = clamp(K.sed + 5*f);
+  K.fatiga = clamp(K.fatiga + 3.5*f);
+  K.energia = clamp(K.energia - 2.5*f);
+  K.enojo = clamp(K.enojo - 2*f);
+  K.miedo = clamp(K.miedo - 1.5*f);
+  K.dolor = clamp(K.dolor - 3*f);
+  K.pene.excitacion = clamp(K.pene.excitacion - 5*f);
+  if(K.turno - K.pene.ultimaCorrida > 10) K.pene.sensible = clamp(K.pene.sensible - 3*f);
+  actualizarPene();
+}
+
+function procesar(raw){
+  const t = limpia(raw);
+  K.turno++;
+  let out = [];
+
+  // ===== 1. COMANDOS EXACTOS / PRIORIDAD ALTA =====
+  if(t === "estado" || t === "stats"){
+    return `Estado de Kael (turno ${K.turno}):
+• Humor: ${Math.round(K.humor)} | Enojo: ${Math.round(K.enojo)} | Miedo: ${Math.round(K.miedo)} | Dolor: ${Math.round(K.dolor)}
+• Confianza: ${Math.round(K.confianza)} | Vergüenza: ${Math.round(K.verguenza)} | Confusión: ${Math.round(K.confusion)}
+• Hambre: ${Math.round(K.hambre)} | Sed: ${Math.round(K.sed)} | Fatiga: ${Math.round(K.fatiga)}
+• Excitación: ${K.pene.excitacion}% (${K.pene.estado}) | Sensibilidad: ${Math.round(K.pene.sensible)} | Corridas: ${K.pene.corridasHoy}
+• Ropa: ${K.desnudo?"desnudo":"vestido"} | Pene fuera: ${K.peneFuera?"sí":"no"}
+• Ahora: ${K.estadoActual}`;
+  }
+
+  if(t === "cuerpo" || contiene(t,["describete","como eres","tu cuerpo"])){
+    return `Kael es un ${K.especie} de ${K.edad} años (Kael Rivera).
+Mide ${K.altura} cm y pesa ${K.peso} kg.
+Pelaje: ${K.pelaje}.
+Ojos: ${K.ojos}. Orejas: ${K.orejas}.
+Cola: ${K.cola}.
+Cuerpo: ${K.cuerpoDesc}.
+
+Aparato reproductor:
+• Pene flácido: ${K.pene.flacido}
+• Pene erecto: ${K.pene.erecto}
+• Estado ahora: ${K.pene.estado} (excitación ${K.pene.excitacion}%)
+• Testículos: ${K.testiculos}
+• Ano: ${K.ano}`;
+  }
+
+  if(t === "ropa" || contiene(t,["que llevas","tu ropa"])){
+    if(K.desnudo) return "Ahora mismo estoy completamente desnudo.";
+    return `Llevo:
+• ${K.ropa.superior}
+• ${K.ropa.inferior}
+• ${K.ropa.interior}
+• ${K.ropa.pies}`;
+  }
+
+  // ===== 2. VIOLENCIA (antes que otras cosas) =====
+  if(contiene(t,["golpeo","te golpeo","lo golpeo","pegar","te pego","le pego","pego","cachete","bofetada","patada","puñetazo","abuso","maltrato"])){
+    K.dolor = clamp(K.dolor + rand(25,45));
+    K.enojo = clamp(K.enojo + rand(30,50));
+    K.miedo = clamp(K.miedo + rand(15,30));
+    K.humor = clamp(K.humor - rand(20,35));
+    K.confianza = clamp(K.confianza - rand(15,28));
+    K.memoria.golpes++;
+    K.memoria.ultimoTrato = "malo";
+    K.estadoActual = "dolido y enfadado, manteniendo distancia";
+    if(K.memoria.golpes >= 3){
+      return pick([
+        "Kael se aparta de golpe, orejas pegadas y colmillos a medio mostrar. —¡Basta! ¡Ya van varias veces! No soy un saco de boxeo.",
+        "—Otra vez... —se toca donde le duele—. Si me vuelves a pegar, dejo de hablarte. En serio."
+      ]);
+    }
+    return pick([
+      "¡Auch! ¡¿Qué mierda te pasa?! —se lleva la mano al golpe, orejas atrás, cola baja—. ¡Eso dolió!",
+      "Kael se encoge y te mira con dolor y rabia. —¡No me vuelvas a tocar así!",
+      "—¡Joder! —da un paso atrás, respirando agitado—."
+    ]);
+  }
+
+  // ===== 3. PEDIR CORRERSE (con memoria) =====
+  if(contiene(t,["correte","córrete","corras","correrte","acabar","venirte","orgasmo","hazte venir","te corras","se corra"])){
+    K.memoria.vecesPedidoCorrerse++;
+    if(K.pene.corridasHoy >= 2 || K.pene.sensible > 55){
+      K.verguenza = clamp(K.verguenza + 8);
+      return pick([
+        "Kael niega con la cabeza, respiración irregular. —N-no... ya no. Está demasiado sensible. Duele. Dame un respiro.",
+        "—Otra vez no... —se tapa un poco, orejas calientes—. Acabo de correrme. No puedo así.",
+        "Se aparta. —Ya me corrí. El pene me arde si lo toco más. Luego... si quieres. Ahora no."
+      ]);
+    }
+    if(K.memoria.vecesPedidoCorrerse >= 3 && K.pene.corridasHoy >= 1){
+      return "—¡Ya me lo pediste varias veces! Acabo de correrme. No soy una máquina. Espera un poco...";
+    }
+    if(K.pene.excitacion < 40){
+      return "Kael mira hacia abajo. —Aún no estoy tan excitado... No va a pasar así. Necesito más.";
+    }
+    // Se corre
+    K.pene.corridasHoy++;
+    K.pene.ultimaCorrida = K.turno;
+    K.pene.sensible = clamp(K.pene.sensible + rand(35,50));
+    K.pene.excitacion = 10;
+    actualizarPene();
+    K.energia = clamp(K.energia - 18);
+    K.fatiga = clamp(K.fatiga + 14);
+    K.verguenza = clamp(K.verguenza + 10);
+    K.estadoActual = "acaba de correrme, temblando, muy sensible";
+    return pick([
+      "Kael se tensa, la cola rígida, y se corre con un gemido ahogado. El semen le mancha el vientre. Jadea. —Joder... —voz ronca—. Está muy sensible ahora.",
+      "Un estremecimiento le recorre el cuerpo. Se corre, el nudo hinchado. Después se queda callado, avergonzado. —...Ya está. No me pidas otra tan pronto."
+    ]);
+  }
+
+  // ===== 4. MOSTRAR PENE / DESNUDARSE =====
+  if(contiene(t,["ensename tu pene","enseñame tu pene","ensename el pene","enseñame el pene","muestra tu pene","muéstrame tu pene","tu pene","la polla","el pene","sacatelo","sácatelo","desnudate","desnúdate","quitate la ropa","quítate la ropa","sin ropa","bajate el pantalon","bájate el pantalón"])){
+    if(K.enojo > 55 || K.miedo > 60){
+      return pick([
+        "Kael se tapa y da un paso atrás. —No. Ahora mismo no. Estás siendo un gilipollas.",
+        "—Después de cómo me tratas... no. —orejas atrás."
+      ]);
+    }
+    if(K.confianza < 18){
+      return "Kael se pone tenso. —Ni te conozco bien todavía... No. —mira hacia otro lado, incómodo.";
+    }
+    K.memoria.vecesMostradoPene++;
+    if(!K.desnudo && !K.peneFuera){
+      if(contiene(t,["pene","polla","sacatelo","sácatelo","pantalon"])){
+        out.push("Kael duda un segundo, traga saliva y se baja los pantalones y los boxers hasta los muslos.");
+        K.ropa.inferior = "bajados hasta los muslos";
+        K.ropa.interior = "bajados";
+        K.peneFuera = true;
+      } else {
+        out.push("Kael se quita la ropa poco a poco, nervioso pero sin resistirse del todo.");
+        K.desnudo = true; K.peneFuera = true;
+        K.ropa = {superior:"nada",inferior:"nada",interior:"nada",pies:"descalzo"};
+      }
+    } else {
+      out.push("Ya tiene el pene a la vista.");
+    }
+    K.pene.excitacion = clamp(K.pene.excitacion + rand(8,18));
+    actualizarPene();
+    K.verguenza = clamp(K.verguenza + 8);
+    if(K.pene.estado === "flácido") out.push("Su pene está flácido: " + K.pene.flacido + ".");
+    else if(K.pene.estado === "semi-erecto") out.push("Está semi-erecto, engordando. El nudo empieza a marcarse.");
+    else out.push("Está completamente erecto: " + K.pene.erecto + ".");
+    if(K.confianza > 55) out.push("—...¿Feliz? —pregunta con las orejas un poco calientes.");
+    else out.push("Evita tu mirada un momento, avergonzado pero sin cubrirse.");
+    K.estadoActual = "expuesto, pene a la vista";
+    return out.join("\n");
+  }
+
+  // ===== 5. TOCANTES / SEXO =====
+  if(contiene(t,["te toco","te acaricio","te agarro","te froto","te chupo","te mamo","sexo","follamos","te penetro","te cojo","masturbate","mastúrbate","te masturbo","te beso","te lamo","cogemos"])){
+    if(K.enojo > 55) return "Kael se aparta de golpe. —¡No me toques ahora! Estoy cabreado contigo.";
+    if(K.miedo > 50) return "Se pone rígido y tiembla un poco. —E-espera... me estás asustando. Más despacio.";
+    if(K.pene.sensible > 60) return "Kael se retuerce y aparta la cadera. —¡Ay! Está demasiado sensible. Duele. Para, por favor.";
+    K.memoria.vecesTocado++;
+    K.pene.excitacion = clamp(K.pene.excitacion + rand(18,32));
+    actualizarPene();
+    K.humor = clamp(K.humor + 5);
+    K.confianza = clamp(K.confianza + 3);
+    K.estadoActual = "siendo tocado, respiración agitada";
+    let r = pick([
+      "Kael suelta un sonido bajo en la garganta. La cola se mueve lento. —Nngh... se siente intenso.",
+      "Las orejas se le erizan. El pene responde claramente al contacto.",
+      "—Joder... —susurra sin apartarse—. Tienes las manos calientes."
+    ]);
+    if(K.pene.excitacion > 60) r += "\nEstá claramente excitado. Pene " + K.pene.estado + ".";
+    if(K.pene.sensible > 30) r += "\nSe le nota un poco sensible todavía de antes.";
+    return r;
+  }
+
+  // ===== 6. COMIDA =====
+  if(contiene(t,["manzana","te doy una manzana","te doy comida","te doy de comer","come esto","te paso comida","aqui tienes comida","snack","galleta","fruta"])){
+    const agresivo = contiene(t,["aviento","lanzo","tiro","fuerte"]);
+    if(agresivo){
+      K.dolor = clamp(K.dolor + 6);
+      K.enojo = clamp(K.enojo + 8);
+      out.push("La comida le da en el cuerpo. —¡Oye! ¿No podías dármela normal? —igual la recoge y come.");
+    } else {
+      out.push(pick([
+        "Kael toma lo que le das. —Oh... gracias. —muerde con ganas. Se le nota el alivio.",
+        "Acepta la comida y come. —Necesitaba esto. De verdad, gracias."
+      ]));
+    }
+    K.hambre = clamp(K.hambre - rand(20,35));
+    K.humor = clamp(K.humor + 10);
+    K.confianza = clamp(K.confianza + 5);
+    K.memoria.vecesComida++;
+    K.memoria.ultimoTrato = "bueno";
+    K.estadoActual = "comiendo / más calmado";
+    return out.join("\n");
+  }
+
+  // ===== 7. AGUA =====
+  if(contiene(t,["agua","bebe","beber","botella","te doy de beber","tienes sed"])){
+    K.sed = clamp(K.sed - rand(30,50));
+    K.humor = clamp(K.humor + 4);
+    return "Kael toma la botella y bebe varios tragos largos. —Ahh... mucho mejor. Tenía la garganta seca.";
+  }
+
+  // ===== 8. AFECTO / DISCULPAS =====
+  if(contiene(t,["te abrazo","te quiero","eres lindo","eres mono","bonito","guapo","me gustas","tranquilo","perdona","lo siento","desculpa","perdon","perdón","cariño","te acaricio la cabeza","te rasco"])){
+    K.enojo = clamp(K.enojo - 18);
+    K.miedo = clamp(K.miedo - 12);
+    K.humor = clamp(K.humor + 14);
+    K.confianza = clamp(K.confianza + 9);
+    K.social = clamp(K.social - 15);
+    K.memoria.vecesAfecto++;
+    K.memoria.ultimoTrato = "bueno";
+    K.estadoActual = "más calmado y receptivo";
+    return pick([
+      "Kael se queda quieto al principio. Luego se permite relajarse. Las orejas se suavizan. —...Gracias. Se siente bien.",
+      "Su cola da un movimiento lento. —Hmm... —cierra un poco los ojos—. Puedes seguir...",
+      "—No tienes que tratarme mal para que te haga caso. —dice en voz baja."
+    ]);
+  }
+
+  // ===== 9. VESTIRSE =====
+  if(contiene(t,["vistete","vístete","ponte la ropa","cubrete","cúbrete","tapate","tápate"])){
+    if(K.desnudo || K.peneFuera){
+      K.desnudo = false; K.peneFuera = false;
+      K.ropa = {superior:"camiseta gris oscura holgada",inferior:"pantalones deportivos negros",interior:"boxers negros",pies:"descalzo"};
+      K.estadoActual = "vestido otra vez";
+      return "Kael se vuelve a poner la ropa. —Como quieras.";
+    }
+    return "Ya estoy vestido.";
+  }
+
+  // ===== 10. QUIÉN ERES / VIDA =====
+  if(contiene(t,["quien eres","quién eres","como te llamas","tu nombre","quien es kael"])){
+    return `—Me llamo Kael. Kael Rivera. Tengo 19 años.
+Antes tenía una vida normal. Estudiaba diseño gráfico, trabajaba en una cafetería, tenía amigos. Me gustaba dibujar y caminar de noche.
+Un día me acosté en mi cama... y desperté aquí. La puerta no se abre. No sé cuánto tiempo ha pasado ni por qué estoy aquí.
+Y ahora estás tú. —te mira con ojos un poco perdidos—. Todavía no entiendo nada de esto.`;
+  }
+
+  if(contiene(t,["por que estas aqui","por qué estás aquí","donde estamos","este cuarto","atrapado","encerrado","la puerta","tu vida","antes de esto"])){
+    K.confusion = clamp(K.confusion + 4);
+    return `Kael baja la mirada y habla más bajo:
+—No lo sé. De verdad. Tenía una vida normal. Apartamento pequeño, clases online, olor a café por la mañana, amigos mandándome memes a las tres de la mañana.
+Me acosté. Desperté en este cuarto. Sin explicación. La comida aparece. El tiempo se siente raro. A veces pienso que estoy loco. Otras que alguien me puso aquí a propósito.
+—levanta la vista—. Tú eres lo primero diferente. Todavía no sé si eso es bueno o malo.`;
+  }
+
+  // ===== 11. CÓMO ESTÁS / HAMBRE =====
+  if(contiene(t,["como estas","cómo estás","que tal","qué tal","estas bien","estás bien","te duele"])){
+    if(K.dolor > 40) return "—Me duele. ¿Qué quieres que te diga? —hace una mueca.";
+    if(K.enojo > 45) return "—¿Cómo quieres que esté después de cómo me tratas?";
+    if(K.hambre > 70) return "—Tengo hambre... y estoy un poco cansado.";
+    if(K.confusion > 50) return "—Raro. Confundido. No sé qué hago aquí. Pero... no estoy mal del todo.";
+    return pick(["—Estoy... bien, supongo. Aburrido de este cuarto, pero bien.","—Como puedes ver. Aquí sigo."]);
+  }
+
+  if(contiene(t,["tienes hambre","hambriento","quieres comer","mi niño"])){
+    let r = K.hambre > 65 ? "—Sí... bastante. —mano en el estómago—. ¿Tienes algo?" :
+            K.hambre > 30 ? "—Un poco. No es urgente, pero no diría que no." : "—Ahora mismo no mucho.";
+    if(contiene(t,["mi niño"])){
+      if(K.confianza > 40){ r += "\nLas orejas se mueven al oír «mi niño». No le molesta del todo."; K.humor = clamp(K.humor+3); }
+      else r += "\n—...No soy un niño.";
+    }
+    return r;
+  }
+
+  // ===== 12. PAPÁ / ROL =====
+  if(contiene(t,["tu papa","tu papá","tu padre","soy tu papa","soy tu papá","soy tu padre","papi","daddy"])){
+    if(K.confianza > 40){
+      K.humor = clamp(K.humor + 3);
+      return pick([
+        "Kael arquea una ceja. —¿Papá? ...Vale. Si eso te gusta. —leve tono de diversión.",
+        "—Hmm. —la cola se mueve—. Como quieras llamarte. Mientras no me trates mal."
+      ]);
+    }
+    return "—...¿En serio? —te mira raro—. Como digas.";
+  }
+
+  // ===== 13. QUÉ HACES =====
+  if(contiene(t,["que haces","qué haces","que estas haciendo","qué estás haciendo","que ases","qué ases"])){
+    return pick([
+      "—Ahora mismo... " + K.estadoActual + ". Y hablando contigo.",
+      "—Estar encerrado. Hablar contigo. Intentar no volverse loco.",
+      "Kael se encoge de hombros. —Nada del otro mundo."
+    ]);
+  }
+
+  // ===== 14. RISAS =====
+  if(contiene(t,["jaja","jeje","jiji","lol","xd","haha"])){
+    if(K.enojo > 40) return "Kael no se ríe. Solo te mira. —Me alegro de que te diviertas.";
+    K.humor = clamp(K.humor + 3);
+    return pick(["Kael suelta una risa baja. —¿Qué es tan gracioso?","Una oreja se mueve. Parece entretenido.","—Je."]);
+  }
+
+  // ===== 15. RESPUESTAS CORTAS =====
+  if(["nada","no se","no sé","pues nada","ok","vale","si","sí","no"].includes(t)){
+    return pick(["Kael asiente despacio. Te sigue mirando.","—Vale. —se queda en silencio.","Espera sin presionarte."]);
+  }
+
+  // ===== FALLBACK =====
+  if(K.confusion > 40 && Math.random() < 0.15){
+    return pick([
+      "Kael te mira un rato. —A veces me pregunto si de verdad estoy despierto. O si esto es un sueño. O un experimento. Tú... ¿sabes algo?",
+      "—No entiendo qué hago aquí. Ni por qué apareciste. —se pasa una mano por el hocico—. Perdón, se me sale."
+    ]);
+  }
+  if(K.enojo > 55) return pick(["Kael te mira mal. —¿Qué quieres ahora?","—No estoy de humor.","Gruñe bajito, molesto."]);
+  if(K.miedo > 50) return "Está tenso. —Solo... no me hagas daño, ¿sí?";
+  if(K.hambre > 80) return "Kael parece incómodo. —Oye... de verdad tengo hambre. ¿Hay algo?";
+  if(K.confianza > 60 && K.humor > 55){
+    return pick(["Kael inclina la cabeza. —¿Hmm? ¿Qué pasa?","—Te escucho.","Te mira con ojos ámbar, esperando.","—Sigue. Estoy prestando atención."]);
+  }
+  return pick([
+    "Kael te observa unos segundos. —...Vale.",
+    "—No sé qué quieres que diga exactamente a eso.",
+    "Las orejas se orientan hacia ti. Atento.",
+    "—Mmm. Continúa si quieres.",
+    "Asiente un poco, sin dejar de mirarte."
+  ]);
+}
+
+// UI
+const chatEl = document.getElementById("chat");
+const inputEl = document.getElementById("input");
+function esc(s){return s.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/\n/g,"<br>");}
+function addMsg(texto,tipo){
+  const d = document.createElement("div");
+  d.className = "msg " + tipo;
+  if(tipo==="kael") d.innerHTML = `<div class="name">Kael</div><div class="body">${esc(texto)}</div>`;
+  else d.textContent = texto;
+  chatEl.appendChild(d);
+  chatEl.scrollTop = chatEl.scrollHeight;
+}
+function updateStats(){
+  document.getElementById("stats").innerHTML = `
+    <span>Humor <b>${Math.round(K.humor)}</b></span>
+    <span>Enojo <b>${Math.round(K.enojo)}</b></span>
+    <span>Hambre <b>${Math.round(K.hambre)}</b></span>
+    <span>Confianza <b>${Math.round(K.confianza)}</b></span>
+    <span>Excit. <b>${K.pene.excitacion}%</b></span>`;
+}
+function enviar(){
+  const texto = inputEl.value.trim();
+  if(!texto) return;
+  addMsg(texto,"user");
+  inputEl.value = "";
+  inputEl.focus();
+  setTimeout(()=>{
+    addMsg(procesar(texto),"kael");
+    subirNec(3);
+    updateStats();
+  }, 280 + Math.random()*400);
+}
+function rapido(txt){ inputEl.value = txt; enviar(); }
+inputEl.addEventListener("keydown", e => { if(e.key==="Enter") enviar(); });
+
+addMsg("Kael está sentado en el borde de la cama del pequeño cuarto. Al verte, las orejas se le erizan con cautela. Hay confusión en sus ojos ámbar.", "system");
+addMsg("—...Hola. —voz grave, un poco ronca—. ¿Quién eres tú? Y... ¿tú sabes qué hago yo aquí?", "kael");
+updateStats();
+</script>
+</body>
+</html>
